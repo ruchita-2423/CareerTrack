@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,21 +9,24 @@
 </head>
 <body>
 
-<nav>
-    <h2>CareerTrack</h2>
-    <a href="{{ url_for('opportunities') }}">Opportunities</a>
+<nav class="navbar">
+    <a href="{{ url_for('index') }}" class="brand">CareerTrack</a>
 
-    {% if session.get('user_id') %}
-        <a href="{{ url_for('dashboard') }}">Dashboard</a>
-        Hi, {{ session.get('user_name') }}
-        <a href="{{ url_for('logout') }}">Logout</a>
-    {% else %}
-        <a href="{{ url_for('login') }}">Login</a>
-        <a href="{{ url_for('register') }}">Sign up</a>
-    {% endif %}
+    <div class="navlinks">
+        <a href="{{ url_for('opportunities') }}">Opportunities</a>
+
+        {% if session.get('user_id') %}
+            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+            <span class="welcome">Hi, {{ session.get('user_name') }}</span>
+            <a class="navbutton" href="{{ url_for('logout') }}">Logout</a>
+        {% else %}
+            <a href="{{ url_for('login') }}">Login</a>
+            <a class="navbutton" href="{{ url_for('register') }}">Sign up</a>
+        {% endif %}
+    </div>
 </nav>
 
-<main>
+<main class="container">
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
             {% for category, message in messages %}
@@ -41,4 +44,3 @@
 
 </body>
 </html>
-```
