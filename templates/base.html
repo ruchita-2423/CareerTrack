@@ -1,0 +1,22 @@
+{% block title %}CareerTrack{% endblock %}
+<nav>
+    <h2>CareerTrack</h2>
+    <a href="{{ url_for('opportunities') }}">Opportunities</a>
+    {% if session.get('user_id') %}
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    Hi, {{ session.get('user_name') }}
+    <a href="{{ url_for('logout') }}">Logout</a>
+    {% else %}
+    <a href="{{ url_for('login') }}">Login</a>
+    <a href="{{ url_for('register') }}">Sign up</a>
+    {% endif %}
+</nav>
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+{% for category, message in messages %}
+{{ message }}
+{% endfor %}
+{% endif %}
+{% endwith %}
+{% block content %}{% endblock %}
+<footer>CareerTrack · Student Placement & Internship Management System</footer>
