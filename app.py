@@ -59,7 +59,7 @@ def init_db():
                 ("CloudSpring Systems", "Graduate Software Trainee", "Bengaluru", "Full-time",
                  "Learn software development practices and contribute to team projects.", "2027-03-10")
             ])
-
+init_db()
 def login_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
