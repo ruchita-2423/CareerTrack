@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}CareerTrack | Home{% endblock %}
+{% block content %}
+<section class="hero">
+  <div><p class="eyebrow">YOUR CAREER, ORGANIZED</p><h1>Take the next step<br>in your career.</h1>
+  <p class="hero-copy">Discover internships and entry-level opportunities, apply in one place, and keep track of every application.</p>
+  <a class="button" href="{{ url_for('opportunities') }}">Explore opportunities</a>
+  {% if not session.get('user_id') %}<a class="text-link" href="{{ url_for('register') }}">Create a free account →</a>{% endif %}
+  </div><div class="hero-card"><div class="orb">✦</div><h3>Your placement journey</h3><div class="step active">01 <span>Find opportunities</span></div><div class="step">02 <span>Submit applications</span></div><div class="step">03 <span>Track your progress</span></div></div>
+</section>
+<div class="section-heading"><div><p class="eyebrow">GET STARTED</p><h2>Latest opportunities</h2></div><a class="text-link" href="{{ url_for('opportunities') }}">View all →</a></div>
+<div class="grid">{% for item in opportunities %}
+<article class="card"><span class="tag">{{ item.job_type }}</span><h3>{{ item.role }}</h3><p class="muted">{{ item.company }} · {{ item.location }}</p><p>{{ item.description }}</p><div class="card-bottom"><small>Apply by {{ item.deadline }}</small><a href="{{ url_for('opportunities') }}">Details →</a></div></article>
+{% else %}<p>No opportunities available yet.</p>{% endfor %}</div>
+{% endblock %}
