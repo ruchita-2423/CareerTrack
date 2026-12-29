@@ -6,7 +6,7 @@ from pathlib import Path
 
 app = Flask(__name__)
 app.secret_key = "change-this-secret-key-before-deployment"
-DB_PATH = Path(__file__).with_name("placement_portal.db")
+DB_PATH = Path("/tmp/placement_portal.db")
 
 def get_db():
     conn = sqlite3.connect(DB_PATH)
