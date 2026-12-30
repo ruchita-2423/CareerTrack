@@ -1,5 +1,73 @@
 {% extends "base.html" %}{% block title %}Dashboard | CareerTrack{% endblock %}
-{% block content %}<div class="page-head"><p class="eyebrow">YOUR WORKSPACE</p><h1>Application dashboard</h1><p class="muted">Keep an eye on your placement progress.</p></div>
+{% block content %}
+<div class="page-head"><p class="eyebrow">YOUR WORKSPACE</p><h1>Application dashboard</h1><p class="muted">Keep an eye on your placement progress.</p></div>
 <div class="stats"><div class="stat"><span>Total applications</span><strong>{{ total }}</strong></div><div class="stat"><span>In progress</span><strong>{{ pending }}</strong></div><div class="stat"><span>Selected</span><strong>{{ selected }}</strong></div></div>
+
+<section class="resume-panel" id="my-resume">
+  <div class="section-heading"><div><p class="eyebrow">RESUME TOOLS</p><h2>My Resume</h2></div></div>
+  {% if resume %}
+  <div class="resume-file">
+    <div><strong>{{ resume.original_name }}</strong><p class="muted">{{ (resume.file_size / 1024)|round|int }} KB · Uploaded {{ resume.uploaded_at[:10] }}</p></div>
+    <div class="resume-actions">
+      <a class="small-button" href="{{ url_for('view_resume', resume_id=resume.id) }}" target="_blank" rel="noopener">View PDF</a>
+      <a class="outline-button" href="{{ url_for('download_resume', resume_id=resume.id) }}">Download</a>
+      <form method="post" action="{{ url_for('delete_resume') }}" onsubmit="return confirm('Delete your uploaded resume?')"><button class="danger-button" type="submit">Delete</button></form>
+    </div>
+  </div>
+  <div class="resume-tools">
+    <form method="post" action="{{ url_for('upload_resume') }}" enctype="multipart/form-data" class="upload-form">
+      <label for="resume-replace">Replace resume (PDF, max 5 MB)</label>
+      <div class="inline-form"><input id="resume-replace" type="file" name="resume" accept="application/pdf,.pdf" required><button class="outline-button" type="submit">Replace Resume</button></div>
+    </form>
+    <form method="post" action="{{ url_for('analyze_uploaded_resume') }}"><button class="button" type="submit">Analyze My Resume</button></form>
+    <form method="post" action="{{ url_for('match_resume_to_opportunity') }}" class="match-form">
+      <label for="opportunity-id">Job Match Analysis</label>
+      <div class="inline-form"><select id="opportunity-id" name="opportunity_id" required><option value="">Select an opportunity</option>{% for job in opportunities %}<option value="{{ job.id }}">{{ job.role }} — {{ job.company }}</option>{% endfor %}</select><button class="outline-button" type="submit">Match Resume</button></div>
+    </form>
+  </div>
+  {% else %}
+  <p class="muted">Upload a PDF resume to view, manage, analyze, and match it to CareerTrack opportunities.</p>
+  <form method="post" action="{{ url_for('upload_resume') }}" enctype="multipart/form-data" class="upload-form">
+    <label for="resume-upload">Upload Resume (PDF, max 5 MB)</label>
+    <div class="inline-form"><input id="resume-upload" type="file" name="resume" accept="application/pdf,.pdf" required><button class="button" type="submit">Upload Resume</button></div>
+  </form>
+  {% endif %}
+
+  {% for item in resume_history %}
+    {% if item.analysis_type == "resume" %}
+    <div class="analysis-card">
+      <div class="section-heading"><div><p class="eyebrow">ESTIMATED RESUME SCORE · {{ item.created_at[:10] }}</p><h3>Resume analysis</h3></div><strong class="score-number">{{ item.score }}<small>/100</small></strong></div>
+      <div class="progress-track" role="progressbar" aria-label="Estimated resume score" aria-valuenow="{{ item.score }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ item.score }}%"></span></div>
+      <p class="notice">{{ item.results.score_basis }}</p>
+      <div class="analysis-grid">
+        <div><h4>Technical skills</h4><div class="skill-list">{% for skill in item.results.skills.technical %}<span class="skill-chip">{{ skill }}</span>{% else %}<span class="muted">No listed skills detected</span>{% endfor %}</div></div>
+        <div><h4>Soft skills</h4><div class="skill-list">{% for skill in item.results.skills.soft %}<span class="skill-chip">{{ skill }}</span>{% else %}<span class="muted">No listed skills detected</span>{% endfor %}</div></div>
+        <div><h4>Education</h4>{% for detail in item.results.education %}<p>{{ detail }}</p>{% else %}<p class="muted">No education details detected.</p>{% endfor %}</div>
+        <div><h4>Projects</h4>{% for detail in item.results.projects %}<p>{{ detail }}</p>{% else %}<p class="muted">No Projects section detected.</p>{% endfor %}</div>
+        <div><h4>Certifications</h4>{% for detail in item.results.certifications %}<p>{{ detail }}</p>{% else %}<p class="muted">No Certifications section detected.</p>{% endfor %}</div>
+        <div><h4>Recommended skills</h4><div class="skill-list">{% for skill in item.results.recommended_skills %}<span class="skill-chip missing">{{ skill }}</span>{% else %}<span class="muted">No additional skills found in current opportunities.</span>{% endfor %}</div></div>
+        <div><h4>Strengths</h4><ul>{% for detail in item.results.strengths %}<li>{{ detail }}</li>{% endfor %}</ul></div>
+        <div><h4>Areas to improve</h4><ul>{% for detail in item.results.weaknesses %}<li>{{ detail }}</li>{% endfor %}</ul></div>
+        <div><h4>Grammar & formatting suggestions</h4><ul>{% for detail in item.results.suggestions %}<li>{{ detail }}</li>{% endfor %}</ul></div>
+        <div><h4>Actionable recommendations</h4><ul>{% for detail in item.results.recommendations %}<li>{{ detail }}</li>{% endfor %}</ul></div>
+      </div>
+    </div>
+    {% elif item.analysis_type == "job_match" %}
+    <div class="analysis-card">
+      <div class="section-heading"><div><p class="eyebrow">JOB MATCH · {{ item.created_at[:10] }}</p><h3>{{ item.opportunity_title }}</h3></div>{% if item.score is not none %}<strong class="score-number">{{ item.score }}<small>%</small></strong>{% endif %}</div>
+      {% if item.score is not none %}<div class="progress-track" role="progressbar" aria-label="Resume to job skill match" aria-valuenow="{{ item.score }}" aria-valuemin="0" aria-valuemax="100"><span style="width: {{ item.score }}%"></span></div>{% endif %}
+      <p class="notice">{{ item.results.note }}</p>
+      <div class="analysis-grid">
+        <div><h4>Matching skills</h4><div class="skill-list">{% for skill in item.results.matching_skills %}<span class="skill-chip">{{ skill }}</span>{% else %}<span class="muted">No matching skills detected</span>{% endfor %}</div></div>
+        <div><h4>Missing skills</h4><div class="skill-list">{% for skill in item.results.missing_skills %}<span class="skill-chip missing">{{ skill }}</span>{% else %}<span class="muted">No missing listed skills detected</span>{% endfor %}</div></div>
+        <div><h4>Ways to improve relevance</h4><ul>{% for detail in item.results.improvements %}<li>{{ detail }}</li>{% endfor %}</ul></div>
+      </div>
+    </div>
+    {% endif %}
+  {% endfor %}
+  {% if resume_history %}<details class="history"><summary>Resume Analysis History ({{ resume_history|length }})</summary><ul>{% for item in resume_history %}<li>{{ item.created_at[:10] }} — {% if item.analysis_type == "resume" %}Resume analysis · estimated score {{ item.score }}/100{% else %}{{ item.opportunity_title }} · {% if item.score is not none %}{{ item.score }}% skill match{% else %}match unavailable{% endif %}{% endif %}</li>{% endfor %}</ul></details>{% endif %}
+</section>
+
 <div class="section-heading"><h2>Your applications</h2><a class="text-link" href="{{ url_for('opportunities') }}">Find more →</a></div>
-{% if applications %}<div class="table-wrap"><table><thead><tr><th>Role</th><th>Company</th><th>Location</th><th>Applied on</th><th>Status</th></tr></thead><tbody>{% for a in applications %}<tr><td>{{ a.role }}</td><td>{{ a.company }}</td><td>{{ a.location }}</td><td>{{ a.applied_at[:10] }}</td><td><span class="status">{{ a.status }}</span></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty"><div class="empty-icon">↗</div><h3>No applications yet</h3><p>Explore available roles and submit your first application.</p><a class="button" href="{{ url_for('opportunities') }}">Browse opportunities</a></div>{% endif %}{% endblock %}
+{% if applications %}<div class="table-wrap"><table><thead><tr><th>Role</th><th>Company</th><th>Location</th><th>Applied on</th><th>Status</th></tr></thead><tbody>{% for a in applications %}<tr><td>{{ a.role }}</td><td>{{ a.company }}</td><td>{{ a.location }}</td><td>{{ a.applied_at[:10] }}</td><td><span class="status">{{ a.status }}</span></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty"><div class="empty-icon">↗</div><h3>No applications yet</h3><p>Explore available roles and submit your first application.</p><a class="button" href="{{ url_for('opportunities') }}">Browse opportunities</a></div>{% endif %}
+{% endblock %}
